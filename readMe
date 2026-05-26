@@ -1,0 +1,56 @@
+
+
+1)
+The first command is a regular synchronous operation, so it executes immediately (prints 1).
+ After that, there is an asynchronous operation, but it is a macrotask (setTimeout), so it waits in the macrotask queue. 
+ Then, there is an asynchronous microtask (Promise), which enters the microtask queue. 
+ Since the microtask queue has higher priority than the macrotask queue, it will execute before any macrotask. 
+ Finally, there is another regular synchronous print, which executes before the asynchronous queues are processed.
+
+Output: 1, 4, 3, 2
+
+2)
+The first command is a macrotask, so it enters the macrotask queue.
+ The second command is a microtask, so it enters the microtask queue. 
+ Since there is no free synchronous code left in the file, the Event Loop immediately goes to the microtask queue and runs its block. 
+ Inside this block, there is a synchronous command that runs right away (prints 2). 
+ Then, a new macrotask is encountered and enters the macrotask queue. After that, the next command is registered as a new microtask in the microtask queue. 
+ The Event Loop will not move to the setTimeout until the microtask queue is completely empty, 
+ so it executes the microtask that prints 4. Now, we move to the macrotasks and execute them in the order they entered (FIFO): first printing 1, and then printing 3.
+
+Output: 2, 4, 1, 3
+
+
+3)
+The first command is regular synchronous code outside the function, so it prints 4 immediately.
+ Then, the asynchronous function demo() is called. It runs the print of 1 because it is synchronous.
+  After that, it encounters code with await, so the execution of demo() is temporarily paused, and the rest of the block is sent to the microtask queue. 
+  The engine exits the function and prints 5 because it is a synchronous operation.
+   Now, the synchronous code is finished, so we empty the microtask queue so now , we print 2.
+    Then, we see another await, sending the rest of the function back to the microtask queue. Finally, the only thing left in the queue is the part that prints 3, so it prints 3.
+
+Output: 4, 1, 5, 2, 3
+
+
+4)
+level1 is called and prints 6. It hits an await, so it pauses here temporarily (pushing the rest of the actions in this block to the microtask queue) and enters level2. 
+Inside level2, it prints 4 because it is synchronous, and again pushes the rest to the microtask queue due to the await, then enters level3.
+Inside level3, it prints 1. 
+Then it hits another await with a new Promise the code inside the Promise executor is synchronous, so it prints 2 immediately and calls resolve.
+ Now, since there is no more synchronous code to run, we return to the microtask queue and execute everything based on the order of entry: we continue level3 and print 3. 
+ Once level3 is finished, we return to level2 and print 5.
+  Once level2 is finished, we return to level1 and print 7.
+
+Output: 6, 4, 1, 2, 3, 5, 7
+
+
+5) 
+Very similar to question 4, but with a small change: there is no await when calling level2. so now, level1 will not wait for level2 to finish it will just follow synchronous execution rules.
+
+Explanation: level1 starts synchronously and prints 6. It calls level2 without waiting, so it enters level2 immediately. 
+Inside level2, it prints 4. Now, the same concept with the microtask queue applies it enters level3, prints 1, and hits the await new Promise. 
+The code inside the Promise runs synchronously, printing 2 and calling resolve. Because of the await inside level3, the rest of the function is sent to the microtask queue, and the execution line pauses. 
+Since level1 never waited for level2, the engine goes back to the main synchronous flow of level1 and prints 7.
+ Finally, the synchronous code is done, so the Event Loop processes the microtask queue: it finishes level3 to print 3, which then resolves level2 to print 5.
+
+Output: 6, 4, 1, 2, 7, 3, 5
